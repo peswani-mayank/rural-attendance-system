@@ -69,7 +69,12 @@ export default function StudentsManagementPage() {
     setClasses(loadedClasses);
 
     if (applyUrlFilter && typeof window !== "undefined") {
-      const urlClassId = new URLSearchParams(window.location.search).get("classId");
+      const params = new URLSearchParams(window.location.search);
+      const urlClassId = params.get("classId");
+      const urlSearch = params.get("search");
+      if (urlSearch) {
+        setSearchQuery(urlSearch);
+      }
       if (urlClassId && loadedClasses.some((c) => c.id === urlClassId)) {
         setSelectedClass(urlClassId);
         setClassId(urlClassId);

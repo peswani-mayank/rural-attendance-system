@@ -1,10 +1,12 @@
 // Top dashboard header bar containing bilingual toggle, live sync badge, user profile, and password modal.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Bell,
+  Search,
   UserCircle,
   Globe,
   LogOut,
@@ -14,15 +16,35 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  Users,
+  School,
+  GraduationCap,
+  ArrowRight,
 } from "lucide-react";
 import SyncStatusBadge from "@/components/SyncStatusBadge";
 import { useLanguage } from "@/lib/languageContext";
 import { useAuth } from "@/lib/authContext";
+import { offlineDb } from "@/lib/offlineDb";
+
+interface SearchResultItem {
+  id: string;
+  label: string;
+  sublabel: string;
+  type: "student" | "class" | "teacher" | "page";
+  href: string;
+}
 
 export default function DashboardHeader() {
-  // Paragraph 1: Access active language translations and current authenticated user/role
+  // Paragraph 1: Access active language translations, router, and current authenticated user/role
+  const router = useRouter();
   const { language, setLanguage, t } = useLanguage();
   const { user, role, logout, setTeacherPassword, setAdminPassword } = useAuth();
+
+  // Global search bar state & outside-click ref
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [searchResults, setSearchResults] = useState<SearchResultItem[]>([]);
+  const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Paragraph 2: State for the in-app Change Password modal
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
@@ -32,6 +54,134 @@ export default function DashboardHeader() {
   const [modalError, setModalError] = useState<string>("");
   const [modalSuccess, setModalSuccess] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  // Close search dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target as Node)
+      ) {
+        setIsSearchOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Query IndexedDB (students, classes, teachers) and navigation routes whenever searchQuery changes
+  useEffect(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) {
+      return;
+    }
+
+    let cancelled = false;
+    async function runSearch() {
+      try {
+        const [students, classes, teachers] = await Promise.all([
+          offlineDb.students.toArray(),
+          offlineDb.classes.toArray(),
+          role === "admin" ? offlineDb.teachers.toArray() : Promise.resolve([]),
+        ]);
+
+        const classNameMap = new Map(classes.map((c) => [c.id, c.name]));
+        const matches: SearchResultItem[] = [];
+
+        // Match students by name or roll number
+        for (const st of students) {
+          if (
+            st.name.toLowerCase().includes(q) ||
+            st.rollNumber.toLowerCase().includes(q)
+          ) {
+            matches.push({
+              id: `stu-${st.id}`,
+              label: `${st.name} (#${st.rollNumber})`,
+              sublabel: classNameMap.get(st.classId) || "Student",
+              type: "student",
+              href: `/admin/students?classId=${encodeURIComponent(st.classId)}&search=${encodeURIComponent(st.rollNumber)}`,
+            });
+          }
+        }
+
+        // Match classes by name or grade
+        for (const cls of classes) {
+          if (
+            cls.name.toLowerCase().includes(q) ||
+            cls.grade.toLowerCase().includes(q)
+          ) {
+            matches.push({
+              id: `cls-${cls.id}`,
+              label: cls.name,
+              sublabel: `Section ${cls.section} • View Class Students`,
+              type: "class",
+              href: `/admin/students?classId=${encodeURIComponent(cls.id)}`,
+            });
+          }
+        }
+
+        // Match teachers (admin only)
+        for (const tch of teachers) {
+          if (
+            tch.name.toLowerCase().includes(q) ||
+            tch.assignedClass.toLowerCase().includes(q) ||
+            tch.subject.toLowerCase().includes(q)
+          ) {
+            matches.push({
+              id: `tch-${tch.id}`,
+              label: tch.name,
+              sublabel: `${tch.assignedClass} • ${tch.subject}`,
+              type: "teacher",
+              href: "/admin/teachers",
+            });
+          }
+        }
+
+        // Match quick navigation pages respecting RBAC role
+        const pages = [
+          { name: t.dashboard, href: "/admin/dashboard", adminOnly: false },
+          { name: "Take Attendance (AI)", href: "/admin/attendance/capture", adminOnly: false },
+          { name: t.attendance, href: "/admin/attendance", adminOnly: false },
+          { name: t.students, href: "/admin/students", adminOnly: false },
+          { name: t.classes, href: "/admin/classes", adminOnly: true },
+          { name: t.teachers, href: "/admin/teachers", adminOnly: true },
+          { name: t.reports, href: "/admin/reports", adminOnly: true },
+          { name: t.settings, href: "/admin/settings", adminOnly: false },
+        ];
+        for (const pg of pages) {
+          if (role === "teacher" && pg.adminOnly) continue;
+          if (pg.name.toLowerCase().includes(q)) {
+            matches.push({
+              id: `pg-${pg.href}`,
+              label: pg.name,
+              sublabel: "Page",
+              type: "page",
+              href: pg.href,
+            });
+          }
+        }
+
+        if (!cancelled) {
+          setSearchResults(matches.slice(0, 8));
+        }
+      } catch {
+        if (!cancelled) setSearchResults([]);
+      }
+    }
+
+    runSearch();
+    return () => {
+      cancelled = true;
+    };
+  }, [searchQuery, role, t]);
+
+  const visibleSearchResults = searchQuery.trim() ? searchResults : [];
+
+  function handleSelectSearchResult(href: string) {
+    setIsSearchOpen(false);
+    setSearchQuery("");
+    router.push(href);
+  }
 
   // Paragraph 3: Validate and update password locally in IndexedDB + sync to MongoDB if online
   async function handlePasswordChange(e: React.FormEvent) {
@@ -126,6 +276,90 @@ export default function DashboardHeader() {
 
           {/* Offline / Online Sync Indicator */}
           <SyncStatusBadge />
+
+          {/* Working Global Search Box (Students, Classes, Teachers & Pages) */}
+          <div ref={searchContainerRef} className="relative flex-1 min-w-[180px] sm:flex-none sm:w-56">
+            <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-1.5 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30">
+              <Search size={16} className="text-muted shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onFocus={() => setIsSearchOpen(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setIsSearchOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setIsSearchOpen(false);
+                  } else if (e.key === "Enter" && visibleSearchResults.length > 0) {
+                    e.preventDefault();
+                    handleSelectSearchResult(visibleSearchResults[0].href);
+                  }
+                }}
+                placeholder={t.searchPlaceholder}
+                aria-label="Search students, classes, or pages"
+                className="w-full bg-transparent text-xs sm:text-sm text-foreground placeholder:text-muted focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchResults([]);
+                  }}
+                  aria-label="Clear search"
+                  className="text-muted hover:text-foreground cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {isSearchOpen && searchQuery.trim().length > 0 && (
+              <div className="absolute right-0 left-0 sm:left-auto sm:w-80 mt-2 rounded-xl border border-border bg-surface shadow-xl z-40 max-h-80 overflow-y-auto divide-y divide-border">
+                {visibleSearchResults.length > 0 ? (
+                  visibleSearchResults.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleSelectSearchResult(item.href)}
+                      className="w-full px-3.5 py-2.5 text-left hover:bg-light-green/60 transition flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-light-green text-primary">
+                          {item.type === "student" ? (
+                            <Users size={14} />
+                          ) : item.type === "class" ? (
+                            <School size={14} />
+                          ) : item.type === "teacher" ? (
+                            <GraduationCap size={14} />
+                          ) : (
+                            <ArrowRight size={14} />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-foreground truncate">
+                            {item.label}
+                          </p>
+                          <p className="text-[11px] text-muted truncate">
+                            {item.sublabel}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight size={13} className="text-muted shrink-0" />
+                    </button>
+                  ))
+                ) : (
+                  <div className="px-4 py-4 text-center text-xs text-muted">
+                    {language === "hi"
+                      ? `"${searchQuery}" के लिए कोई परिणाम नहीं मिला`
+                      : `No results found for "${searchQuery}"`}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
