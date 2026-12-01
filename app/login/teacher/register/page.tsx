@@ -1,3 +1,4 @@
+// Teacher Self-Registration page ("/login/teacher/register"): creates new faculty account locally & in MongoDB.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -47,6 +48,7 @@ export default function TeacherRegisterPage() {
     loadClasses();
   }, []);
 
+  // Validate fields, register teacher in IndexedDB + MongoDB (if online), and auto-login
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage("");
@@ -86,7 +88,7 @@ export default function TeacherRegisterPage() {
     setIsSubmitting(false);
 
     if (res.success) {
-      router.push("/admin/attendance/capture");
+      router.push("/admin/dashboard");
     } else {
       setErrorMessage(res.error || "Failed to register teacher");
     }

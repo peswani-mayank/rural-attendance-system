@@ -1,3 +1,5 @@
+// Student Biometric Directory page ("/admin/students"):
+// Manages student CRUD, class-filtered rosters, webcam/photo capture, and 128-D face embedding extraction.
 "use client";
 
 import { useEffect, useState, useRef } from "react";
@@ -28,20 +30,21 @@ import {
 } from "@/lib/faceRecognition";
 
 export default function StudentsManagementPage() {
+  // Paragraph 1: Filterable directory state (students, classes, active class filter, search query)
   const [students, setStudents] = useState<OfflineStudent[]>([]);
   const [classes, setClasses] = useState<OfflineClass[]>([]);
   const [selectedClass, setSelectedClass] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
 
-  // Form State
+  // Paragraph 2: Enrollment / edit modal form fields
   const [name, setName] = useState<string>("");
   const [rollNumber, setRollNumber] = useState<string>("");
   const [classId, setClassId] = useState<string>("");
   const [guardianName, setGuardianName] = useState<string>("");
   const [guardianPhone, setGuardianPhone] = useState<string>("");
 
-  // Photo & Biometrics State
+  // Paragraph 3: Webcam capture, uploaded photo preview, and extracted 128-D face descriptor state
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [faceEmbedding, setFaceEmbedding] = useState<number[] | null>(null);
   const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
@@ -57,6 +60,7 @@ export default function StudentsManagementPage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
+  // Load students and classes from IndexedDB; optionally apply ?classId= URL filter on first mount
   async function loadData(applyUrlFilter = false) {
     await initializeOfflineDatabase();
     const loadedStudents = await offlineDb.students.toArray();
@@ -219,6 +223,7 @@ export default function StudentsManagementPage() {
     setEditingStudentId(null);
   }
 
+  // Validate inputs, prevent duplicate roll numbers in the class, save to IndexedDB, and mirror online to MongoDB
   async function handleSaveStudent(e: React.FormEvent) {
     e.preventDefault();
     if (!name || !rollNumber || !classId) return;

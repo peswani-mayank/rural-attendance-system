@@ -1,3 +1,4 @@
+// Hybrid Authentication Context supporting both online MongoDB/JWT login and offline IndexedDB fallback.
 "use client";
 
 import {
@@ -94,16 +95,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadSession();
   }, []);
 
+  // Persist authenticated user profile in React state and localStorage for session survival across reloads
   function saveSession(authUser: AuthUser) {
     setUser(authUser);
     localStorage.setItem("rural_auth_user", JSON.stringify(authUser));
   }
 
   // --- Administrator Login ---
+  // Paragraph 1: Try online JWT authentication first; fall back to offline IndexedDB bcrypt check
   async function loginAdmin(email: string, pass: string) {
     const cleanEmail = email.toLowerCase().trim();
 
-    // 1. Try server online authentication first
+    // Step 1: Online server login via /api/auth/login (issues httpOnly JWT cookie)
     if (typeof navigator !== "undefined" && navigator.onLine) {
       try {
         const res = await fetch("/api/auth/login", {
@@ -121,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    // 2. Offline / Local fallback validation
+    // Step 2: Offline local IndexedDB verification using bcryptjs
     await initializeOfflineDatabase();
     const localUser = await offlineDb.users
       .where("email")
@@ -144,7 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, error: "Incorrect administrator password" };
     }
 
-    // Default emergency fallback if database is empty: admin@school.gov.in / admin123
+    // Step 3: Default emergency offline credential if user store has not been customized yet
     if (cleanEmail === "admin@school.gov.in" && pass === "admin123") {
       const authUser: AuthUser = {
         id: "usr-admin-1",

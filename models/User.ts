@@ -1,3 +1,4 @@
+// Mongoose schema for authenticated administrator and teacher accounts ("users" collection).
 import mongoose, { Schema, Model, Document } from "mongoose";
 
 export interface IUser extends Document {

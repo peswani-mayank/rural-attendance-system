@@ -1,3 +1,4 @@
+// Faculty & Class Teachers page ("/admin/teachers"): lists teachers and allows adding new faculty members.
 "use client";
 
 import { useEffect, useState } from "react";

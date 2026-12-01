@@ -1,3 +1,4 @@
+// Administrator Login page ("/login/admin"): authenticates via online JWT API or offline IndexedDB fallback.
 "use client";
 
 import { useState } from "react";
@@ -17,16 +18,19 @@ import { useAuth } from "@/lib/authContext";
 import { useLanguage } from "@/lib/languageContext";
 
 export default function AdminLoginPage() {
+  // Paragraph 1: Router, auth context (loginAdmin), and language context hooks
   const router = useRouter();
   const { loginAdmin } = useAuth();
   const { language, setLanguage, t } = useLanguage();
 
+  // Paragraph 2: Form input, password visibility toggle, and feedback state
   const [email, setEmail] = useState<string>("admin@school.gov.in");
   const [password, setPassword] = useState<string>("");
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  // Authenticate administrator credentials and redirect to dashboard on success
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage("");

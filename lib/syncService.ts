@@ -1,3 +1,4 @@
+// Offline database initialization (seed data) and cloud synchronization service.
 import {
   offlineDb,
   OfflineAttendanceRecord,
@@ -6,6 +7,7 @@ import {
   OfflineTeacher,
 } from "./offlineDb";
 
+// Default faculty accounts seeded on first offline launch (default PIN: "1234")
 export const INITIAL_DEMO_TEACHERS: OfflineTeacher[] = [
   {
     id: "tch-1",
@@ -68,9 +70,11 @@ export const INITIAL_DEMO_STUDENTS: OfflineStudent[] = [
  * if no cached records currently exist in IndexedDB.
  */
 export async function initializeOfflineDatabase() {
+  // Paragraph 1: Skip execution during Next.js server-side rendering (IndexedDB exists only in browser)
   if (typeof window === "undefined") return;
 
   try {
+    // Paragraph 2: Seed default classes, students, and teachers only if IndexedDB is completely fresh
     const classCount = await offlineDb.classes.count();
     if (classCount === 0) {
       await offlineDb.classes.bulkPut(INITIAL_DEMO_CLASSES);
@@ -78,13 +82,14 @@ export async function initializeOfflineDatabase() {
       await offlineDb.teachers.bulkPut(INITIAL_DEMO_TEACHERS);
       console.log("[OfflineDB] Seeded initial classes, students, and teachers successfully.");
     } else {
+      // Ensure teachers exist even if classes were already created earlier
       const teacherCount = await offlineDb.teachers.count();
       if (teacherCount === 0) {
         await offlineDb.teachers.bulkPut(INITIAL_DEMO_TEACHERS);
       }
     }
 
-    // Seed default admin account if not already initialized
+    // Paragraph 3: Seed default Administrator login account if the users store is empty
     const userCount = await offlineDb.users.count();
     if (userCount === 0) {
       await offlineDb.users.put({
@@ -112,6 +117,7 @@ export async function syncPendingAttendance(): Promise<{
   syncedCount: number;
   message: string;
 }> {
+  // Abort safely if called during SSR or while browser is offline
   if (typeof window === "undefined") {
     return { success: false, syncedCount: 0, message: "Window not available" };
   }
@@ -125,7 +131,7 @@ export async function syncPendingAttendance(): Promise<{
   }
 
   try {
-    // Find all un-synced attendance sessions
+    // Query all locally queued sessions where synced === false
     const pendingSessions = await offlineDb.attendanceQueue
       .filter((session) => !session.synced)
       .toArray();
@@ -134,6 +140,7 @@ export async function syncPendingAttendance(): Promise<{
       return { success: true, syncedCount: 0, message: "All records are already up-to-date." };
     }
 
+    // Batch-upload pending sessions to Next.js API -> MongoDB (idempotent upsert by sessionId)
     const response = await fetch("/api/attendance/sync", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -141,7 +148,7 @@ export async function syncPendingAttendance(): Promise<{
     });
 
     if (!response.ok) {
-      // If server is not reachable or database is offline, leave queued
+      // If server is not reachable or database is offline, keep synced=false so data is never lost
       return {
         success: false,
         syncedCount: 0,
@@ -151,7 +158,7 @@ export async function syncPendingAttendance(): Promise<{
 
     const data = await response.json();
 
-    // Mark successfully synced records in IndexedDB
+    // Only mark local IndexedDB records synced=true after server confirms HTTP 200
     for (const session of pendingSessions) {
       if (session.id) {
         await offlineDb.attendanceQueue.update(session.id, {

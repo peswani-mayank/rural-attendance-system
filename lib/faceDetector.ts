@@ -1,3 +1,4 @@
+// Lightweight fallback face bounding-box detector using browser FaceDetector API or skin-tone clustering.
 export interface DetectedFaceBox {
   x: number; // percentage (0 - 100)
   y: number; // percentage (0 - 100)

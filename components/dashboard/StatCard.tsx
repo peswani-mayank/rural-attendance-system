@@ -1,4 +1,5 @@
 
+// Reusable KPI metric card rendered on the Admin Dashboard.
 import type { LucideIcon } from "lucide-react";
 
 interface StatCardProps {

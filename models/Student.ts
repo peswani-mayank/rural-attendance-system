@@ -1,5 +1,13 @@
+/**
+ * ============================================================================
+ * STUDENT MONGOOSE MODEL (models/Student.ts)
+ * Defines the MongoDB schema for enrolled students and their 128-D face
+ * descriptor arrays in the "students" collection.
+ * ============================================================================
+ */
 import mongoose, { Schema, Model, Document } from "mongoose";
 
+// TypeScript interface representing a persisted student document
 export interface IStudent extends Document {
   studentId?: string;
   name: string;
@@ -16,6 +24,7 @@ export interface IStudent extends Document {
   updatedAt: Date;
 }
 
+// Mongoose schema storing string classId/studentId alongside 128-D faceEmbedding
 const StudentSchema = new Schema<IStudent>(
   {
     studentId: { type: String, index: true },
@@ -33,8 +42,10 @@ const StudentSchema = new Schema<IStudent>(
   { timestamps: true }
 );
 
+// Enforce unique roll numbers per class in MongoDB
 StudentSchema.index({ classId: 1, rollNumber: 1 }, { unique: true });
 
+// Clear stale HMR cached model if classId was previously registered as ObjectId
 const existingStudentModel = mongoose.models.Student;
 if (
   existingStudentModel &&
@@ -43,6 +54,7 @@ if (
   mongoose.deleteModel("Student");
 }
 
+// Export existing or newly compiled Student model
 export const Student: Model<IStudent> =
   mongoose.models.Student || mongoose.model<IStudent>("Student", StudentSchema);
 

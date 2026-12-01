@@ -1,3 +1,4 @@
+// Teacher Login page ("/login/teacher"): supports quick roster selection or manual email/phone + password/PIN.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -21,10 +22,12 @@ import { offlineDb, OfflineTeacher } from "@/lib/offlineDb";
 import { initializeOfflineDatabase } from "@/lib/syncService";
 
 export default function TeacherLoginPage() {
+  // Paragraph 1: Navigation router, auth context (loginTeacher), and bilingual text hooks
   const router = useRouter();
   const { loginTeacher } = useAuth();
   const { language, setLanguage, t } = useLanguage();
 
+  // Paragraph 2: Roster dropdown list, manual identifier input, PIN/password, and UI feedback state
   const [teachers, setTeachers] = useState<OfflineTeacher[]>([]);
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>("");
   const [manualIdentifier, setManualIdentifier] = useState<string>("");
@@ -34,6 +37,7 @@ export default function TeacherLoginPage() {
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  // Paragraph 3: Load seeded/registered faculty members from IndexedDB on mount for quick dropdown selection
   useEffect(() => {
     async function loadTeachers() {
       await initializeOfflineDatabase();
@@ -46,6 +50,7 @@ export default function TeacherLoginPage() {
     loadTeachers();
   }, []);
 
+  // Authenticate teacher via password or 4-digit PIN and redirect to AI attendance capture
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage("");
@@ -77,7 +82,7 @@ export default function TeacherLoginPage() {
     setIsSubmitting(false);
 
     if (res.success) {
-      router.push("/admin/attendance/capture");
+      router.push("/admin/dashboard");
     } else {
       setErrorMessage(res.error || (language === "hi" ? "अमान्य क्रेडेंशियल" : "Invalid credentials"));
     }

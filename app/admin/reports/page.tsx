@@ -1,3 +1,5 @@
+// Attendance Analytics & Reports page ("/admin/reports"):
+// Computes monthly trends, class-wise comparison charts, at-risk absentee alerts, and CSV export.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -48,11 +50,13 @@ interface AtRiskStudent {
 }
 
 export default function ReportsPage() {
+  // Paragraph 1: Aggregated analytics state computed from local IndexedDB sessions
   const [classComparisonData, setClassComparisonData] = useState<ClassStat[]>([]);
   const [monthlyData, setMonthlyData] = useState<MonthlyStat[]>([]);
   const [atRiskStudents, setAtRiskStudents] = useState<AtRiskStudent[]>([]);
   const [totalSessions, setTotalSessions] = useState<number>(0);
 
+  // Paragraph 2: On mount, compute class-wise percentages, monthly trends, and at-risk absentees (<75% or >=1 absence)
   useEffect(() => {
     async function calculateRealReports() {
       try {
@@ -155,6 +159,7 @@ export default function ReportsPage() {
     calculateRealReports();
   }, []);
 
+  // Export class comparison and at-risk student analytics as a downloadable CSV file
   function handleExportCSV() {
     let csv = "Class,Average Attendance %,Total Present Count,Total Absent Count\n";
     classComparisonData.forEach((row) => {

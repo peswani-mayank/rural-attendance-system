@@ -1,3 +1,5 @@
+// Responsive navigation sidebar (mobile top bar + slide-over drawer < lg, fixed sidebar >= lg).
+// Filters navigation items based on user role (hiding adminOnly links for teachers).
 "use client";
 
 import { useState } from "react";
@@ -19,11 +21,13 @@ import { useLanguage } from "@/lib/languageContext";
 import { useAuth } from "@/lib/authContext";
 
 export default function Sidebar() {
+  // Paragraph 1: Hooks for active route highlighting, translations, auth role, and mobile drawer toggle
   const pathname = usePathname();
   const { t, language } = useLanguage();
   const { user, role, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Paragraph 2: Complete sidebar navigation menu with adminOnly flags for RBAC filtering
   const allNavigation = [
     {
       name: t.dashboard,
@@ -69,10 +73,12 @@ export default function Sidebar() {
     },
   ];
 
+  // Filter out admin-only routes when a teacher is signed in
   const navigation = allNavigation.filter((item) =>
     role === "teacher" ? !item.adminOnly : true
   );
 
+  // Shared sidebar body rendered inside both the mobile drawer and the desktop aside
   function renderSidebarContent(onNavigate?: () => void) {
     return (
       <>

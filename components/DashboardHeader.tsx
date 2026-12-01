@@ -1,10 +1,10 @@
+// Top dashboard header bar containing bilingual toggle, live sync badge, user profile, and password modal.
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import {
   Bell,
-  Search,
   UserCircle,
   Globe,
   LogOut,
@@ -20,9 +20,11 @@ import { useLanguage } from "@/lib/languageContext";
 import { useAuth } from "@/lib/authContext";
 
 export default function DashboardHeader() {
+  // Paragraph 1: Access active language translations and current authenticated user/role
   const { language, setLanguage, t } = useLanguage();
   const { user, role, logout, setTeacherPassword, setAdminPassword } = useAuth();
 
+  // Paragraph 2: State for the in-app Change Password modal
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState<boolean>(false);
   const [newPassword, setNewPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
@@ -31,11 +33,13 @@ export default function DashboardHeader() {
   const [modalSuccess, setModalSuccess] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  // Paragraph 3: Validate and update password locally in IndexedDB + sync to MongoDB if online
   async function handlePasswordChange(e: React.FormEvent) {
     e.preventDefault();
     setModalError("");
     setModalSuccess("");
 
+    // Check minimum 4-character length (allows 4-digit PINs or full passwords)
     if (!newPassword || newPassword.trim().length < 4) {
       setModalError(
         language === "hi"
@@ -45,11 +49,13 @@ export default function DashboardHeader() {
       return;
     }
 
+    // Confirm both password fields match
     if (newPassword.trim() !== confirmPassword.trim()) {
       setModalError(t.passwordsDoNotMatch);
       return;
     }
 
+    // Route update to either teacher or administrator credentials store
     setIsSubmitting(true);
     let res: { success: boolean; error?: string };
 
@@ -63,6 +69,7 @@ export default function DashboardHeader() {
 
     setIsSubmitting(false);
 
+    // Show confirmation and close modal after brief delay
     if (res.success) {
       setModalSuccess(t.passwordSetSuccess);
       setTimeout(() => {
@@ -76,6 +83,7 @@ export default function DashboardHeader() {
     }
   }
 
+  // Paragraph 4: Derive localized greeting and role display labels
   const displayName = user
     ? user.name
     : language === "hi"
@@ -88,25 +96,28 @@ export default function DashboardHeader() {
 
   return (
     <>
-      <header className="mb-6 lg:mb-8 flex flex-col justify-between gap-3 sm:gap-4 border-b border-border pb-4 sm:pb-5 sm:flex-row sm:items-center">
-        <div>
-          <p className="text-sm text-muted">{welcomeText}</p>
-          <h2 className="mt-1 text-xl font-bold text-foreground flex items-center gap-2">
-            <span>{t.schoolOverview}</span>
+      {/* Header Bar: Title on top-left, Profile/Logout ALWAYS pinned top-right, utility pills inline on xl+ */}
+      <header className="mb-6 lg:mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4 sm:pb-5">
+        {/* Top-Left: Welcome message and assigned class pill */}
+        <div className="order-1 min-w-0">
+          <p className="text-xs sm:text-sm text-muted truncate">{welcomeText}</p>
+          <h2 className="mt-1 text-lg sm:text-xl font-bold text-foreground flex flex-wrap items-center gap-2">
+            <span className="whitespace-nowrap">{t.schoolOverview}</span>
             {user?.assignedClass && (
-              <span className="rounded-full bg-light-green px-2.5 py-0.5 text-xs font-semibold text-primary">
+              <span className="whitespace-nowrap rounded-full bg-light-green px-2.5 py-0.5 text-xs font-semibold text-primary">
                 {user.assignedClass}
               </span>
             )}
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Utility Controls: inline before Profile on xl+, wraps cleanly to second row on smaller screens */}
+        <div className="order-3 xl:order-2 flex w-full xl:w-auto xl:ml-auto flex-wrap items-center gap-2.5">
           {/* Language Switcher Toggle */}
           <button
             type="button"
             onClick={() => setLanguage(language === "en" ? "hi" : "en")}
-            className="flex items-center gap-1.5 rounded-lg border border-primary/30 bg-light-green px-3 py-1.5 text-xs font-bold text-primary hover:bg-emerald-200 transition cursor-pointer shadow-xs"
+            className="flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-primary/30 bg-light-green px-3 py-1.5 text-xs font-bold text-primary hover:bg-emerald-200 transition cursor-pointer shadow-xs"
             title="Switch Language / भाषा बदलें"
           >
             <Globe size={15} />
@@ -116,23 +127,20 @@ export default function DashboardHeader() {
           {/* Offline / Online Sync Indicator */}
           <SyncStatusBadge />
 
-          <div className="hidden sm:flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2">
-            <Search size={18} className="text-muted" />
-            <span className="text-sm text-muted">{t.searchPlaceholder}</span>
-          </div>
-
           <button
             type="button"
             aria-label="Notifications"
-            className="rounded-lg border border-border bg-surface p-2 text-muted hover:bg-light-green hover:text-primary transition-colors cursor-pointer"
+            className="shrink-0 rounded-lg border border-border bg-surface p-2 text-muted hover:bg-light-green hover:text-primary transition-colors cursor-pointer"
           >
-            <Bell size={20} />
+            <Bell size={18} />
           </button>
+        </div>
 
-          {/* User Profile Badge & Quick Actions */}
+        {/* Top-Right Corner: User Profile Badge, Change Password & Logout ALWAYS on row 1 right */}
+        <div className="order-2 xl:order-3 ml-auto xl:ml-0 shrink-0">
           {user ? (
-            <div className="flex items-center gap-2 rounded-xl border border-border bg-surface p-1.5 pr-3 shadow-2xs">
-              <UserCircle size={28} className="text-primary" />
+            <div className="flex shrink-0 items-center gap-2 rounded-xl border border-border bg-surface p-1.5 pr-2.5 sm:pr-3 shadow-2xs">
+              <UserCircle size={28} className="text-primary shrink-0" />
               <div className="hidden text-left sm:block">
                 <span className="block text-xs font-bold text-foreground leading-tight truncate max-w-[140px]">
                   {displayName}
@@ -149,7 +157,7 @@ export default function DashboardHeader() {
                 type="button"
                 onClick={() => setIsPasswordModalOpen(true)}
                 title={t.changePassword}
-                className="ml-1 rounded-md p-1.5 text-muted hover:bg-light-green hover:text-primary transition cursor-pointer"
+                className="ml-0.5 rounded-md p-1.5 text-muted hover:bg-light-green hover:text-primary transition cursor-pointer"
               >
                 <KeyRound size={16} />
               </button>

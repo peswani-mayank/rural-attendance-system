@@ -1,3 +1,4 @@
+// POST /api/auth/set-password — Creates or updates a user's bcrypt-hashed password in MongoDB.
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { User } from "@/models/User";
@@ -15,6 +16,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Enforce minimum password length before hashing
     const val = validatePasswordStrength(newPassword, 4);
     if (!val.valid) {
       return NextResponse.json({ error: val.message }, { status: 400 });
@@ -22,6 +24,7 @@ export async function POST(req: NextRequest) {
 
     await connectToDatabase();
 
+    // Upsert user document by normalized email
     const normalizedEmail = email.toLowerCase().trim();
     const hashedPassword = await hashPassword(newPassword);
 

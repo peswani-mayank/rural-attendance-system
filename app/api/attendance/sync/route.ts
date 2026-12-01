@@ -1,3 +1,4 @@
+// POST /api/attendance/sync — Batch-upserts queued offline attendance sessions from IndexedDB into MongoDB.
 import { NextRequest, NextResponse } from "next/server";
 import connectToDatabase from "@/lib/db";
 import Attendance from "@/models/Attendance";
@@ -14,6 +15,7 @@ interface SyncRecordPayload {
 
 export async function POST(req: NextRequest) {
   try {
+    // Paragraph 1: Parse the array of offline attendance sessions sent by syncPendingAttendance()
     const body = await req.json();
     const { sessions } = body;
 
@@ -21,6 +23,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, count: 0, message: "No sessions to sync." });
     }
 
+    // Paragraph 2: Connect to MongoDB; return 503 if unavailable so client keeps sessions in offline queue
     try {
       await connectToDatabase();
     } catch (dbError) {
@@ -33,8 +36,8 @@ export async function POST(req: NextRequest) {
 
     let syncedCount = 0;
 
+    // Paragraph 3: Idempotently upsert each session by unique sessionId so retries never create duplicates
     for (const session of sessions) {
-      // Upsert by sessionId to prevent duplicate records
       await Attendance.findOneAndUpdate(
         { sessionId: session.sessionId },
         {
@@ -65,6 +68,7 @@ export async function POST(req: NextRequest) {
       syncedCount++;
     }
 
+    // Paragraph 4: Confirm total synchronized count so browser can mark local IndexedDB items synced=true
     return NextResponse.json({
       success: true,
       syncedCount,

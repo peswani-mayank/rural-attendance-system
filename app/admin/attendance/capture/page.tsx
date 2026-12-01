@@ -1,3 +1,5 @@
+// AI Classroom Attendance Capture page ("/admin/attendance/capture"):
+// Captures/uploads classroom photo, runs 128-D face matching, allows teacher verification, and saves offline/online.
 "use client";
 
 import { useState, useEffect, useRef } from "react";
@@ -49,7 +51,7 @@ export default function AttendanceCapturePage() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  // Form State
+  // Paragraph 1: Class/date selection and enrolled roster state
   const [classes, setClasses] = useState<OfflineClass[]>([]);
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [selectedDate, setSelectedDate] = useState<string>("");
@@ -58,14 +60,14 @@ export default function AttendanceCapturePage() {
   const [existingSession, setExistingSession] = useState<OfflineAttendanceRecord | null>(null);
   const [dateStatus, setDateStatus] = useState<"today" | "recorded" | "unrecorded_past" | "future">("today");
 
-  // Camera / Media State
+  // Paragraph 2: Live device camera stream and captured snapshot state
   const [isCameraActive, setIsCameraActive] = useState<boolean>(false);
   const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [mediaStream, setMediaStream] = useState<MediaStream | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
-  // AI & Verification State
+  // Paragraph 3: AI face-matching results, bounding boxes, and verification submission state
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [analysisComplete, setAnalysisComplete] = useState<boolean>(false);
   const [matchedFaceBoxes, setMatchedFaceBoxes] = useState<FaceMatchResult[]>([]);
@@ -75,7 +77,7 @@ export default function AttendanceCapturePage() {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
-  // Automatically attach mediaStream to video whenever stream updates
+  // Paragraph 4: Automatically bind MediaStream to the <video> element whenever stream changes
   useEffect(() => {
     if (videoRef.current && mediaStream) {
       videoRef.current.srcObject = mediaStream;
@@ -87,7 +89,7 @@ export default function AttendanceCapturePage() {
     }
   }, [mediaStream, isCameraActive]);
 
-  // Load classes & initial class roster on mount
+  // Paragraph 5: On mount, initialize DB, set today's date/maxDate (avoids SSR prerender mismatch), preload AI models, and load initial class roster
   useEffect(() => {
     async function loadInitialData() {
       await initializeOfflineDatabase();
@@ -331,7 +333,7 @@ export default function AttendanceCapturePage() {
     reader.readAsDataURL(file);
   }
 
-  // Real Enrollment-Based Face Recognition & Student Matching
+  // Paragraph 6: Run client-side AI face matching against enrolled students of selectedClassId
   async function runFaceRecognition(source: HTMLCanvasElement | HTMLImageElement) {
     setIsAnalyzing(true);
     setAnalysisComplete(false);
@@ -387,7 +389,7 @@ export default function AttendanceCapturePage() {
     );
   }
 
-  // Save or update attendance locally to Dexie and sync if online
+  // Paragraph 7: Save or update attendance locally in IndexedDB first, then sync to MongoDB if online
   async function handleSubmitAttendance() {
     if (studentsList.length === 0) return;
     if (dateStatus === "future") {

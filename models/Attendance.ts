@@ -1,5 +1,14 @@
+/**
+ * ============================================================================
+ * ATTENDANCE MONGOOSE MODEL (models/Attendance.ts)
+ * Defines the MongoDB schema for synced classroom attendance sessions.
+ * Both classId and studentId are stored as Strings so offline IndexedDB IDs
+ * (e.g., "cls-1", "stu-...") sync cleanly without ObjectId CastErrors.
+ * ============================================================================
+ */
 import mongoose, { Schema, Model, Document } from "mongoose";
 
+// Sub-document interface for each student's attendance status within a session
 export interface IAttendanceItem {
   studentId: string;
   studentName: string;
@@ -10,6 +19,7 @@ export interface IAttendanceItem {
   verified: boolean;
 }
 
+// Top-level session document interface stored in the "attendances" collection
 export interface IAttendance extends Document {
   sessionId: string;
   classId: string;
@@ -27,6 +37,7 @@ export interface IAttendance extends Document {
   updatedAt: Date;
 }
 
+// Embedded sub-schema for individual student roster items (_id disabled to keep documents compact)
 const AttendanceItemSchema = new Schema<IAttendanceItem>(
   {
     studentId: { type: String, required: true },
@@ -40,6 +51,7 @@ const AttendanceItemSchema = new Schema<IAttendanceItem>(
   { _id: false }
 );
 
+// Main Attendance session schema keyed by unique sessionId for idempotent upserts
 const AttendanceSchema = new Schema<IAttendance>(
   {
     sessionId: { type: String, required: true, unique: true },
@@ -58,8 +70,10 @@ const AttendanceSchema = new Schema<IAttendance>(
   { timestamps: true }
 );
 
+// Compound index for fast filtering by classId and date
 AttendanceSchema.index({ classId: 1, date: 1 });
 
+// Clear stale Next.js HMR cached model if classId was previously registered as ObjectId
 const existingAttendanceModel = mongoose.models.Attendance;
 if (
   existingAttendanceModel &&
@@ -68,6 +82,7 @@ if (
   mongoose.deleteModel("Attendance");
 }
 
+// Export existing or newly compiled Mongoose model
 export const Attendance: Model<IAttendance> =
   mongoose.models.Attendance || mongoose.model<IAttendance>("Attendance", AttendanceSchema);
 

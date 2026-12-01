@@ -1,3 +1,5 @@
+// React Context providing English ("en") and Hindi ("hi") translations across the app.
+// Persists the selected language in browser localStorage under "rural_attend_lang".
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
@@ -257,6 +259,7 @@ const LanguageContext = createContext<LanguageContextType>({
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
 
+  // Restore saved language preference from localStorage after client mount
   useEffect(() => {
     const saved = localStorage.getItem("rural_attend_lang") as Language;
     if (saved === "en" || saved === "hi") {
@@ -264,6 +267,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Update active language state and persist to localStorage
   function setLanguage(lang: Language) {
     setLanguageState(lang);
     localStorage.setItem("rural_attend_lang", lang);

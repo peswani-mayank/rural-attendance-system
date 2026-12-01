@@ -1,3 +1,5 @@
+// Client-side AI face recognition engine powered by @vladmandic/face-api.
+// Extracts 128-D face embeddings during enrollment and matches classroom faces offline.
 "use client";
 
 import type * as faceapiTypes from "@vladmandic/face-api";
@@ -74,6 +76,7 @@ export async function loadFaceRecognitionModels(): Promise<void> {
     const MODEL_URL = "/models";
     console.log("[FaceAPI] Loading face recognition models from:", MODEL_URL);
 
+    // Load lightweight TinyFaceDetector, 68-point landmarks, and 128-D ResNet descriptor models from /public/models
     await Promise.all([
       faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
       faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
@@ -113,16 +116,19 @@ export async function extractStudentFaceEmbedding(
     };
   }
 
+  // Paragraph 1: Configure TinyFaceDetector for high-accuracy single-face enrollment check
   const options = new faceapi.TinyFaceDetectorOptions({
     inputSize: 416,
     scoreThreshold: 0.5,
   });
 
+  // Paragraph 2: Run detection -> 68 facial landmarks -> 128-D face descriptor extraction
   const detections = await faceapi
     .detectAllFaces(imageOrCanvas, options)
     .withFaceLandmarks()
     .withFaceDescriptors();
 
+  // Paragraph 3: Enforce strictly 1 face so ambiguous or empty photos are never enrolled
   if (detections.length === 0) {
     return {
       success: false,
@@ -139,7 +145,7 @@ export async function extractStudentFaceEmbedding(
     };
   }
 
-  // Exactly 1 face detected: convert Float32Array to standard number array
+  // Paragraph 4: Convert Float32Array descriptor to plain number[] for IndexedDB/JSON serialization
   const embedding = Array.from(detections[0].descriptor);
   return {
     success: true,
@@ -226,7 +232,7 @@ export async function matchClassroomFaces(
   const studentMap = new Map<string, OfflineStudent>();
   enrolledStudents.forEach((s) => studentMap.set(s.id, s));
 
-  // Build FaceMatcher if students with embeddings exist
+  // Build FaceMatcher with class-scoped student embeddings (Euclidean distance < 0.55 = match)
   let faceMatcher: any = null;
   if (studentsWithEmbeddings.length > 0) {
     const labeledDescriptors = studentsWithEmbeddings.map((student) => {
@@ -239,6 +245,7 @@ export async function matchClassroomFaces(
   }
 
   const matchedDetections: FaceMatchResult[] = [];
+  // Track matched student IDs so a single student is not matched twice in one photo
   const assignedStudentIds = new Set<string>();
   const studentMatchDetails = new Map<
     string,

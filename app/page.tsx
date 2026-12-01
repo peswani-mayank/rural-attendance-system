@@ -1,8 +1,10 @@
+// Main Admin Dashboard page ("/"): loads live student, teacher, and attendance metrics from IndexedDB.
 "use client";
 
 import { useEffect, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import DashboardHeader from "@/components/DashboardHeader";
+import AuthGuard from "@/components/AuthGuard";
 import StatCard from "@/components/dashboard/StatCard";
 import AttendanceChart from "@/components/dashboard/AttendanceChart";
 import RecentAttendance from "@/components/dashboard/RecentAttendance";
@@ -15,29 +17,33 @@ import {
 import { offlineDb } from "@/lib/offlineDb";
 import { initializeOfflineDatabase } from "@/lib/syncService";
 import { useLanguage } from "@/lib/languageContext";
+import { useAuth } from "@/lib/authContext";
 
 export default function Home() {
+  // Paragraph 1: Translations, role, and state holding real dashboard KPI counts from IndexedDB
   const { t, language } = useLanguage();
+  const { role } = useAuth();
   const [totalStudents, setTotalStudents] = useState<number>(0);
   const [presentToday, setPresentToday] = useState<number>(0);
   const [absentToday, setAbsentToday] = useState<number>(0);
   const [totalTeachers, setTotalTeachers] = useState<number>(0);
   const [latestDateLabel, setLatestDateLabel] = useState<string>("");
 
+  // Paragraph 2: On mount, initialize offline DB and compute student, teacher, and attendance KPIs
   useEffect(() => {
     async function loadRealDashboardMetrics() {
       await initializeOfflineDatabase();
 
       try {
-        // 1. Real Total Enrolled Students
+        // Step 1: Count total enrolled students in IndexedDB
         const studentCount = await offlineDb.students.count();
         setTotalStudents(studentCount);
 
-        // 2. Real Total Teachers
+        // Step 2: Count total active teachers in IndexedDB
         const teacherCount = await offlineDb.teachers.count();
         setTotalTeachers(teacherCount || 3);
 
-        // 3. Real Today / Latest Attendance Sessions
+        // Step 3: Load attendance sessions sorted newest-first and filter for today's date
         const todayStr = new Date().toISOString().split("T")[0];
         const allSessions = await offlineDb.attendanceQueue
           .orderBy("createdAt")
@@ -46,6 +52,7 @@ export default function Home() {
 
         const todaySessions = allSessions.filter((s) => s.date === todayStr);
 
+        // Step 4: Sum today's present/absent totals, or fall back to the latest recorded session
         if (todaySessions.length > 0) {
           const present = todaySessions.reduce((acc, s) => acc + s.totalPresent, 0);
           const absent = todaySessions.reduce((acc, s) => acc + s.totalAbsent, 0);
@@ -53,7 +60,6 @@ export default function Home() {
           setAbsentToday(absent);
           setLatestDateLabel(todayStr);
         } else if (allSessions.length > 0) {
-          // If no session recorded yet today, display the latest recorded session stats
           const latest = allSessions[0];
           setPresentToday(latest.totalPresent);
           setAbsentToday(latest.totalAbsent);
@@ -71,17 +77,26 @@ export default function Home() {
     loadRealDashboardMetrics();
   }, []);
 
+  // Paragraph 3: Guard with AuthGuard so unauthenticated users must log in first, then render role dashboard
   return (
-    <div className="flex min-h-screen flex-col lg:flex-row bg-background">
-      <Sidebar />
+    <AuthGuard>
+      <div className="flex min-h-screen flex-col lg:flex-row bg-background">
+        <Sidebar />
 
-      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
-        <DashboardHeader />
+        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+          <DashboardHeader />
 
-        <div className="mb-6">
-          <h1 className="text-2xl font-bold text-foreground">
-            {language === "hi" ? "प्रशासनिक डैशबोर्ड" : "Admin Dashboard"}
-          </h1>
+          {/* Page Title & Subtitle */}
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold text-foreground">
+              {role === "teacher"
+                ? language === "hi"
+                  ? "शिक्षक डैशबोर्ड"
+                  : "Teacher Dashboard"
+                : language === "hi"
+                ? "प्रशासनिक डैशबोर्ड"
+                : "Admin Dashboard"}
+            </h1>
           <p className="mt-2 text-sm text-muted">
             {language === "hi"
               ? "ग्रामीण विद्यालय उपस्थिति और नामांकित छात्र बायोमेट्रिक्स की रीयल-टाइम निगरानी।"
@@ -135,5 +150,6 @@ export default function Home() {
         </div>
       </main>
     </div>
+    </AuthGuard>
   );
 }

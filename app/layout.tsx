@@ -1,3 +1,4 @@
+// Root Next.js App Router layout: configures fonts, PWA manifest/metadata, and global Context providers.
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono } from "next/font/google";

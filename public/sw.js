@@ -1,4 +1,5 @@
 // RuralAttend Service Worker for Offline-First PWA caching
+// Caches core routes during install and serves cached HTML when offline.
 const CACHE_NAME = "rural-attend-v1";
 const STATIC_ASSETS = [
   "/",
@@ -11,6 +12,7 @@ const STATIC_ASSETS = [
   "/admin/reports",
 ];
 
+// Event 1 (install): Pre-cache essential application routes when the Service Worker is first installed
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
@@ -23,6 +25,7 @@ self.addEventListener("install", (event) => {
   self.skipWaiting();
 });
 
+// Event 2 (activate): Delete outdated caches from previous app versions and take control of open tabs
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((cacheNames) => {
@@ -39,11 +42,12 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// Event 3 (fetch): Intercept GET requests to provide offline resilience
 self.addEventListener("fetch", (event) => {
-  // Only handle GET requests
+  // Only cache/intercept GET requests; POST/DELETE mutations are handled by IndexedDB sync queue
   if (event.request.method !== "GET") return;
 
-  // For API calls, try network first, then return 503 if offline (Dexie handles offline data)
+  // Paragraph A: For /api/* calls, try network first and return a clean 503 JSON response if offline
   if (event.request.url.includes("/api/")) {
     event.respondWith(
       fetch(event.request).catch(() => {
@@ -56,7 +60,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first with cache fallback for HTML and pages
+  // Paragraph B: Network-first with cache fallback for HTML pages and static assets
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {

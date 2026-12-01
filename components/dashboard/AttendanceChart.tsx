@@ -1,3 +1,4 @@
+// Weekly attendance percentage bar chart (Recharts) computed from IndexedDB attendanceQueue sessions.
 "use client";
 
 import { useEffect, useState } from "react";

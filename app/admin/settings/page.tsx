@@ -1,3 +1,4 @@
+// System Settings page ("/admin/settings"): school metadata, password change form, and offline queue cleanup.
 "use client";
 
 import { useState } from "react";
@@ -36,6 +37,7 @@ export default function SettingsPage() {
   const [passwordNotice, setPasswordNotice] = useState("");
   const [passwordError, setPasswordError] = useState("");
 
+  // Validate and update current user's password in IndexedDB (and MongoDB if online)
   async function handlePasswordUpdate(e: React.FormEvent) {
     e.preventDefault();
     setPasswordNotice("");
@@ -78,6 +80,7 @@ export default function SettingsPage() {
     setTimeout(() => setSavedNotice(false), 3000);
   }
 
+  // Permanently clear local IndexedDB attendanceQueue records after confirmation
   async function handleClearOfflineCache() {
     if (confirm("Are you sure you want to clear the offline sync queue? Unsynced records will be removed.")) {
       await offlineDb.attendanceQueue.clear();

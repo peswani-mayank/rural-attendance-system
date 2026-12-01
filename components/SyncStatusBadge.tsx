@@ -1,3 +1,5 @@
+// Displays live network connectivity (Online / Offline Mode) and pending offline queue count.
+// Automatically triggers cloud sync when the browser reconnects to the internet.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -6,11 +8,13 @@ import { offlineDb } from "@/lib/offlineDb";
 import { initializeOfflineDatabase, syncPendingAttendance } from "@/lib/syncService";
 
 export default function SyncStatusBadge() {
+  // Paragraph 1: Local UI state for connectivity, pending queue count, and sync spinner
   const [isOnline, setIsOnline] = useState<boolean>(true);
   const [pendingCount, setPendingCount] = useState<number>(0);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [notification, setNotification] = useState<string | null>(null);
 
+  // Paragraph 2: Count sessions in IndexedDB that have not been synced to MongoDB yet
   async function checkPendingRecords() {
     try {
       const count = await offlineDb.attendanceQueue
@@ -22,15 +26,15 @@ export default function SyncStatusBadge() {
     }
   }
 
+  // Paragraph 3: Initialize DB, check pending items every 4s, and auto-sync when browser reconnects
   useEffect(() => {
-    // Initial setup
     setIsOnline(navigator.onLine);
     initializeOfflineDatabase();
     checkPendingRecords();
 
+    // Auto-trigger cloud sync the moment the device regains internet connectivity
     const handleOnline = () => {
       setIsOnline(true);
-      // Auto-trigger sync when network reconnects
       handleSync();
     };
 
@@ -50,6 +54,7 @@ export default function SyncStatusBadge() {
     };
   }, []);
 
+  // Paragraph 4: Execute batch sync via syncPendingAttendance() and refresh pending count
   async function handleSync() {
     setIsSyncing(true);
     setNotification(null);

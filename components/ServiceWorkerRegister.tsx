@@ -1,3 +1,4 @@
+// Registers the PWA Service Worker (/sw.js) in production builds for offline route caching.
 "use client";
 
 import { useEffect } from "react";

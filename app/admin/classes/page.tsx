@@ -1,3 +1,5 @@
+// Classes & Sections Management page ("/admin/classes"):
+// Computes real per-class student counts and assigned teachers from IndexedDB, with deep links per class.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -22,14 +24,16 @@ interface ClassWithStats extends OfflineClass {
 }
 
 export default function ClassesManagementPage() {
+  // Paragraph 1: State for class cards (with live student count & assigned teacher) and Add Class modal
   const [classes, setClasses] = useState<ClassWithStats[]>([]);
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
 
-  // Form State
+  // Paragraph 2: New class creation form fields
   const [name, setName] = useState<string>("");
   const [grade, setGrade] = useState<string>("5");
   const [section, setSection] = useState<string>("A");
 
+  // Paragraph 3: Load classes, students, and teachers in parallel to compute real per-class counts and teacher assignments
   async function loadClasses() {
     await initializeOfflineDatabase();
     const [loadedClasses, loadedStudents, loadedTeachers] = await Promise.all([
@@ -61,6 +65,7 @@ export default function ClassesManagementPage() {
     loadClasses();
   }, []);
 
+  // Paragraph 4: Persist a newly created class/section into offlineDb.classes
   async function handleAddClass(e: React.FormEvent) {
     e.preventDefault();
     if (!grade || !section) return;

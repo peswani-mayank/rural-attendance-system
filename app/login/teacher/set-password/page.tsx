@@ -1,3 +1,4 @@
+// Teacher Set Password / PIN page ("/login/teacher/set-password"): lets faculty configure their own credentials.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -46,6 +47,7 @@ export default function TeacherSetPasswordPage() {
     loadTeachers();
   }, []);
 
+  // Validate new password/PIN (>= 4 chars), update IndexedDB + MongoDB, and auto-login
   async function handleSetPassword(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage("");
@@ -83,7 +85,7 @@ export default function TeacherSetPasswordPage() {
     if (res.success) {
       setSuccessMessage(t.passwordSetSuccess);
       setTimeout(() => {
-        router.push("/admin/attendance/capture");
+        router.push("/admin/dashboard");
       }, 1000);
     } else {
       setErrorMessage(res.error || "Failed to set password");

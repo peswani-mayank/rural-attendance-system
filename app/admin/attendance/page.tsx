@@ -1,3 +1,4 @@
+// Attendance Sessions & History page ("/admin/attendance"): lists recorded sessions, sync status, and roster modal.
 "use client";
 
 import { useEffect, useState } from "react";

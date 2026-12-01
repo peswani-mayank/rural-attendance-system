@@ -1,3 +1,4 @@
+// Administrator First-Time Setup page ("/login/admin/setup"): sets or resets admin password locally & in MongoDB.
 "use client";
 
 import { useState } from "react";
@@ -30,6 +31,7 @@ export default function AdminSetupPage() {
   const [successMessage, setSuccessMessage] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
+  // Validate passwords, save bcrypt hash locally + online, and auto-login to dashboard
   async function handleSetAdminPassword(e: React.FormEvent) {
     e.preventDefault();
     setErrorMessage("");

@@ -1,15 +1,28 @@
+// Dual-role Login Portal ("/login"): lets users choose Teacher or Administrator sign-in and switch language.
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { School, GraduationCap, ShieldCheck, Globe, ArrowRight } from "lucide-react";
 import { useLanguage } from "@/lib/languageContext";
+import { useAuth } from "@/lib/authContext";
 
 export default function LoginPage() {
+  // Paragraph 1: Access bilingual language context and redirect already-authenticated users to their dashboard
   const { language, setLanguage, t } = useLanguage();
+  const { isAuthenticated, isLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace("/admin/dashboard");
+    }
+  }, [isLoading, isAuthenticated, router]);
 
   return (
     <div className="flex min-h-screen flex-col bg-background selection:bg-light-green selection:text-primary">
-      {/* Top Bar with Language Switcher */}
+      {/* Top Bar: Branding and English/Hindi language toggle button */}
       <header className="flex items-center justify-between border-b border-border bg-surface px-6 py-4 shadow-2xs">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white shadow-xs">

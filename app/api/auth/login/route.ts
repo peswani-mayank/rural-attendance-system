@@ -1,3 +1,4 @@
+// POST /api/auth/login — Authenticates user credentials against MongoDB and sets an httpOnly JWT cookie.
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { User } from "@/models/User";
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Verify plain password against stored bcryptjs hash
     const isValid = await verifyPassword(password, user.password);
     if (!isValid) {
       return NextResponse.json(
@@ -45,7 +47,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Sign JWT
+    // Sign a 30-day HS256 JWT token for authenticated API/session continuity
     const token = await new SignJWT({
       userId: user._id.toString(),
       email: user.email,
@@ -70,6 +72,7 @@ export async function POST(req: NextRequest) {
       token,
     });
 
+    // Store JWT in an httpOnly cookie (HTTPS-only in production)
     response.cookies.set("auth_token", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",

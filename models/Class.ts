@@ -1,3 +1,4 @@
+// Mongoose schema for school class/section divisions ("classes" collection).
 import mongoose, { Schema, Model, Document } from "mongoose";
 
 export interface IClass extends Document {

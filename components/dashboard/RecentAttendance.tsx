@@ -1,3 +1,4 @@
+// Dashboard card listing the 5 most recent classroom attendance sessions from IndexedDB.
 "use client";
 
 import { useEffect, useState } from "react";

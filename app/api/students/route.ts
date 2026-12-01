@@ -1,3 +1,4 @@
+// /api/students — CRUD endpoints (GET, POST upsert, DELETE) syncing student profiles and 128-D embeddings to MongoDB.
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import connectToDatabase from "@/lib/db";
@@ -87,6 +88,7 @@ export async function POST(req: NextRequest) {
       status: "active" as const,
     };
 
+    // If clientStudentId already exists in MongoDB, update the existing profile; otherwise create a new student
     const existingByClientId = clientStudentId
       ? await Student.findOne({ studentId: String(clientStudentId) })
       : null;
@@ -98,6 +100,7 @@ export async function POST(req: NextRequest) {
       });
     } else {
       student = await Student.create(studentPayload);
+      // Only update Class document by _id when classId is a valid Mongo ObjectId
       if (mongoose.Types.ObjectId.isValid(normalizedClassId)) {
         await Class.findByIdAndUpdate(normalizedClassId, { $inc: { studentCount: 1 } });
       }
