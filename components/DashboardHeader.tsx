@@ -1,24 +1,30 @@
+// 1. CLIENT COMPONENT DIRECTIVE
+// Next.js ko batata hai ki ye component browser (client-side) par render hoga,
+// taaki isme clicks, hover effects, aur interactive child components kaam kar sakein.
 "use client";
 
-import { useState } from "react";
+// 2. IMPORTS SECTION
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
-  Bell,
-  Search,
-  UserCircle,
-  Globe,
-  LogOut,
-  KeyRound,
-  X,
-  CheckCircle2,
   AlertCircle,
+  Bell,
+  CheckCircle2,
   Eye,
   EyeOff,
+  Globe,
+  KeyRound,
+  LogOut,
+  Search,
+  UserCircle,
+  X,
 } from "lucide-react";
+// Custom component import kiya gaya hai jo user ka internet (Online/Offline) status dikhata hai.
 import SyncStatusBadge from "@/components/SyncStatusBadge";
 import { useLanguage } from "@/lib/languageContext";
 import { useAuth } from "@/lib/authContext";
 
+// 3. MAIN COMPONENT FUNCTION
 export default function DashboardHeader() {
   const { language, setLanguage, t } = useLanguage();
   const { user, role, logout, setTeacherPassword, setAdminPassword } = useAuth();
@@ -31,7 +37,7 @@ export default function DashboardHeader() {
   const [modalSuccess, setModalSuccess] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
-  async function handlePasswordChange(e: React.FormEvent) {
+  async function handlePasswordChange(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setModalError("");
     setModalSuccess("");
